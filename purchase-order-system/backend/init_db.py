@@ -1,15 +1,28 @@
-from main import SessionLocal, PurchaseOrder
+from main import SessionLocal, PurchaseOrder, Base, engine
 from datetime import date
+from sqlalchemy import inspect
 
 def init_database():
+    # First, ensure tables exist
+    inspector = inspect(engine)
+    if 'purchase_orders' not in inspector.get_table_names():
+        print("Creating database tables...")
+        Base.metadata.create_all(bind=engine)
+        print("✓ Tables created")
+    
     db = SessionLocal()
-
-    # Check if data already exists
-    if db.query(PurchaseOrder).count() > 0:
-        print("Database already has data, skipping initialization")
+    
+    try:
+        # Check if data already exists
+        if db.query(PurchaseOrder).count() > 0:
+            print("Database already has data, skipping initialization")
+            db.close()
+            return
+    except Exception as e:
+        print(f"Error checking data: {e}")
         db.close()
         return
-
+    
     # Sample data
     sample_orders = [
         PurchaseOrder(
@@ -53,7 +66,7 @@ def init_database():
             total_price=1750.00
         ),
     ]
-
+    
     db.add_all(sample_orders)
     db.commit()
     print("Database initialized with sample data")
